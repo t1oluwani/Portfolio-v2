@@ -64,11 +64,11 @@ export const timeline: TimelineEntry[] = [
   {
     id: "sfu-ra",
     code: "RES-02",
-    period: "Sep 2026 — Present",
+    period: "Sep 2026 — Dec 2026",
     title: "Research Assistant (virtual humanoid / robot models)",
     org: "Simon Fraser University",
     kind: "research",
-    status: "active",
+    status: "complete",
     locale: "Burnaby, BC · Hybrid",
     detail:
       "Developing virtual humanoid/robot models, joint-link simulation software, and interaction methods, following open-source design.",
