@@ -187,17 +187,32 @@ export function ArchitectureDiagram({ project }: { project: Project }) {
 
   // --- Hover state --------------------------------------------------------
   // hot = hovered edge, or an edge leaving the hovered node
+  // up  = every edge on a path leading into the hovered node, back to the start
+  const target = hover?.startsWith("n:") ? hover.slice(2) : null;
+  const upstream = new Set<string>(); // nodes that feed (directly or not) into the target
+  for (const stack = target ? [target] : []; stack.length; ) {
+    const id = stack.pop()!;
+    valid.forEach(({ edge }) => {
+      if (edge.to === id && !upstream.has(edge.from)) upstream.add(edge.from), stack.push(edge.from);
+    });
+  }
   const routes = valid.map((v, i) => {
-    const state = hover === `e:${v.index}` || hover === `n:${v.edge.from}` ? "hot" : hover ? "dim" : "idle";
+    const state =
+      hover === `e:${v.index}` || v.edge.from === target ? "hot"
+      : target && (v.edge.to === target || upstream.has(v.edge.to)) ? "up"
+      : hover ? "dim" : "idle";
     return { ...v, ...routeEdge(i), state };
   });
   const lit = new Set(routes.filter((r) => r.state === "hot").flatMap((r) => [r.edge.from, r.edge.to]));
   const look = {
     idle: { stroke: "#2ad6c2", width: 1.6, opacity: 1, arrow: "architecture-arrow" },
     dim: { stroke: "#2ad6c2", width: 1.6, opacity: 0.15, arrow: "architecture-arrow" },
+    up: { stroke: "#6ec8ff", width: 2.4, opacity: 1, arrow: "architecture-arrow-up" },
     hot: { stroke: "#d9fffa", width: 2.8, opacity: 1, arrow: "architecture-arrow-hot" },
   };
   const fade = "opacity .15s, stroke .15s, stroke-width .15s";
+  const rank = (s: string) => (s === "hot" ? 2 : s === "up" ? 1 : 0); // draw hot on top
+  const glow: Record<string, string> = { hot: "#3df2dc", up: "#6ec8ff" };
 
   return (
     <div ref={ref} className="schematic reveal">
@@ -213,7 +228,7 @@ export function ArchitectureDiagram({ project }: { project: Project }) {
           </pattern>
 
           {/* Fixed-size solid arrowheads so they never shrink with the line */}
-          {[["architecture-arrow", "#3df2dc"], ["architecture-arrow-hot", "#d9fffa"]].map(([id, fill]) => (
+          {[["architecture-arrow", "#3df2dc"], ["architecture-arrow-hot", "#d9fffa"], ["architecture-arrow-up", "#6ec8ff"]].map(([id, fill]) => (
             <marker key={id} id={id} viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse"
               markerWidth="10" markerHeight="10" orient="auto">
               <path d="M 0 0 L 10 5 L 0 10 L 2.5 5 Z" fill={fill} />
@@ -236,7 +251,7 @@ export function ArchitectureDiagram({ project }: { project: Project }) {
 
         {/* Edges are drawn before nodes so they tuck behind the boxes; hot ones are drawn last, on top */}
         {[...routes]
-          .sort((a, b) => Number(a.state === "hot") - Number(b.state === "hot"))
+          .sort((a, b) => rank(a.state) - rank(b.state))
           .map(({ edge, index, d, start, state }) => {
             const s = look[state as keyof typeof look];
             return (
@@ -246,7 +261,7 @@ export function ArchitectureDiagram({ project }: { project: Project }) {
                 <path
                   d={d} fill="none" stroke={s.stroke} strokeWidth={s.width} strokeLinejoin="round"
                   markerEnd={`url(#${s.arrow})`}
-                  style={{ transition: fade, filter: state === "hot" ? "drop-shadow(0 0 3px #3df2dc)" : undefined }}
+                  style={{ transition: fade, filter: glow[state] && `drop-shadow(0 0 3px ${glow[state]})` }}
                 />
                 {/* dot = where it starts, arrowhead = where it goes */}
                 <circle cx={start.x} cy={start.y} r="2.5" fill={s.stroke} stroke="#020e09" strokeWidth="1" />
@@ -262,7 +277,10 @@ export function ArchitectureDiagram({ project }: { project: Project }) {
         {nodes.map((node) => {
           const p = info.get(node.id)!;
           const { lines } = sizes.get(node.id)!;
-          const on = hover === `n:${node.id}` || lit.has(node.id);
+          const main = hover === `n:${node.id}` || lit.has(node.id);
+          const up = !main && upstream.has(node.id);
+          const on = main || up;
+          const accent = up ? "#6ec8ff" : "#3df2dc";
 
           return (
             <g
@@ -272,12 +290,12 @@ export function ArchitectureDiagram({ project }: { project: Project }) {
             >
               <rect
                 x={p.x - p.w / 2} y={p.y - p.h / 2} width={p.w} height={p.h} rx={10}
-                fill="#0a1f20" stroke={on ? "#3df2dc" : "#24a13f"} strokeWidth={on ? 1.6 : 1}
+                fill="#0a1f20" stroke={on ? accent : "#24a13f"} strokeWidth={on ? 1.6 : 1}
                 style={{ transition: fade }}
               />
               <text
                 x={p.x} y={p.y + (lines.length === 1 ? 3 : -2)} textAnchor="middle"
-                fill={on ? "#d9fffa" : "#7dbd9b"} fontFamily="IBM Plex Sans, sans-serif" fontSize="9"
+                fill={up ? "#d6efff" : on ? "#d9fffa" : "#7dbd9b"} fontFamily="IBM Plex Sans, sans-serif" fontSize="9"
               >
                 {lines.map((line, i) => (
                   <tspan key={i} x={p.x} dy={i === 0 ? 0 : 11}>{line}</tspan>
