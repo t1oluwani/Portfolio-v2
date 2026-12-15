@@ -2,6 +2,74 @@ import type { Project } from "@/types";
 
 export const projects: Project[] = [
   {
+    slug: "football-backline-analysis",
+    code: "CS-13",
+    title: "Football Backline Analysis",
+    subtitle:
+      "Detecting defensive formational breakdowns in goals from tactical-camera video",
+    status: "complete",
+    year: "2026",
+    feature: "Computer Vision · Machine Learning",
+    featured: true,
+    summary:
+      "A football analysis videopipeline: three fine-tuned YOLO26 models, a stabilised pitch homography that projects a tactical camera view into a top-down tactical board, back-line geometry in metres, and five fault rules that label a conceded goal as a Breakdown or Breakthrough.",
+    problem:
+      "I wanted to see how far a computer-vision stack could go on tactical-camera footage alone, with no tracking data, and turn raw video into measurable defensive geometry. This was my Master's Semester project at Simon Fraser University.",
+    approach:
+      "Three fine-tuned YOLO26 models handle people (players, goalkeepers and referees); the ball, run on a 2x2 grid of overlapping tiles with a single-ball tracker; and 32 pitch-marking landmarks via pose estimation. BoT-SORT with ReID keeps player IDs, and jersey-colour k-means in HSV assigns teams. The landmark model runs on every seventh frame with linear interpolation between, which cut compute by about 85% and also smoothed jitter. A RANSAC homography per frame, with outlier rejection and speed-based sanitising, projects foot points into pitch coordinates in metres. NumPy computes the geometry: a depth-based back line, gaps, lateral lag, goal-side counts and ball pressure. Five sustained-threshold rules (line gap, lagging defender, delayed shift, numerical deficit, unpressured ball) run over a critical window before the shot, and low tracking coverage returns Inconclusive. A Streamlit app renders the annotated video and top-down tactical board, and an optional AI coach turns the findings into a spoken debrief using Gemini and ElevenLabs.",
+    result:
+      "End-to-end pipeline from upload to labelled output that diagnoses a play as a Breakdown or Breakthrough, with evidence-based overlays on the original footage as well as a tactical board, detailed analysis and audio commentary. Repo includes reproducable models via training notebooks and report includes a link to my hand-annotated tactical-camera dataset addition.",
+    technologies: [
+      "Python",
+      "PyTorch",
+      "YOLO26",
+      "BoT-SORT",
+      "OpenCV",
+      "NumPy",
+      "Streamlit",
+      "Jupyter",
+      "Gemini",
+      "ElevenLabs",
+    ],
+    github: "https://github.com/t1oluwani/football-backline-analysis",
+    demo: "/documents/Football_Backline_Analysis_Report.pdf",
+    demotype: "Report",
+    architecture: {
+      nodes: [
+        { id: "clip", label: "Tactical-cam clip", layer: "sense" },
+        { id: "ball", label: "Ball detection (YOLO26base + slicing)", layer: "model" },
+        { id: "detect", label: "Feature detection (YOLO26base)", layer: "model" },
+        {
+          id: "landmarks",
+          label: "Landmark detection (YOLO26pose base)",
+          layer: "model",
+        },
+        { id: "context", label: "Team clustering + side inference", layer: "route" },
+        { id: "homography", label: "RANSAC Homography", layer: "route" },
+        { id: "faults", label: "Metrics to fault rules", layer: "model" },
+        { id: "video", label: "Label and overlay (breakdown/breakthrough)", layer: "act" },
+        { id: "board", label: "Top-down tactical board", layer: "act" },
+        { id: "coach", label: "AI coach (Gemini + ElevenLabs)", layer: "act" },
+      ],
+            edges: [
+        { from: "clip", to: "ball" },
+        { from: "clip", to: "detect" },
+        { from: "clip", to: "landmarks" },
+        { from: "ball", to: "context" },
+        { from: "detect", to: "context" },
+        { from: "landmarks", to: "homography" },
+        { from: "context", to: "homography" },
+        { from: "homography", to: "faults" },
+        { from: "faults", to: "video" },
+        { from: "faults", to: "board" },
+        { from: "faults", to: "coach" },
+      ],
+    },
+    notes: [
+      "Course context: CMPT 742 (Machine Learning), Simon Fraser University.",
+    ],
+  },
+  {
     slug: "gemini-wears-prada",
     code: "CS-12",
     title: "Gemini Wears Prada",
@@ -9,7 +77,7 @@ export const projects: Project[] = [
     status: "complete",
     year: "2026",
     feature: "Generative AI · Computer Vision",
-    featured: true,
+    featured: false,
     summary:
       "An application that combines a curated AI fashion critic, salient object detection and realistic AI text-to-speech to help users manage their wardrobes.",
     problem:
@@ -223,8 +291,8 @@ export const projects: Project[] = [
       ],
     },
     notes: [
-      "Object-recognition (FashionMNIST) is documented as not implemented.",
-      "Course notes cited: CMPUT 328 Visual Recognition, University of Alberta.",
+      "Course context: CMPUT 328 (Visual Recognition), University of Alberta.",
+      "Object-recognition (FashionMNIST) is not yet implemented.",
     ],
   },
   {
@@ -251,7 +319,8 @@ export const projects: Project[] = [
       "Font Awesome",
       "Netlify",
     ],
-    github: "https://github.com/t1oluwani/https://github.com/t1oluwani/Portfolio",
+    github:
+      "https://github.com/t1oluwani/https://github.com/t1oluwani/Portfolio",
     demo: "https://tioluwaniportfoliolegacy.netlify.app/",
     demotype: "Live Demo",
     architecture: {
