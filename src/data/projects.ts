@@ -2,7 +2,7 @@ import type { Project } from "@/types";
 
 export const projects: Project[] = [
   {
-    slug: "football-backline-analysis",
+    slug: "backline-analysis",
     code: "CS-13",
     title: "Football Backline Analysis",
     subtitle:
@@ -23,7 +23,6 @@ export const projects: Project[] = [
       "Python",
       "PyTorch",
       "YOLO26",
-      "BoT-SORT",
       "OpenCV",
       "NumPy",
       "Streamlit",
